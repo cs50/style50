@@ -102,3 +102,17 @@ def test_format_mode_run_raises_error():
     with pytest.raises(Error, match="format mode does not support run"):
         s.run(["nonexistent_file.py"])
 
+
+@pytest.mark.parametrize("code, comments", [
+    ("char c = '\"'; // one\n// two\nchar *s = \"x\"; // three\n", 3),
+    ("// 5\" wide\n// two\nchar *s = \"x\"; // three\n", 3),
+    ("/* \" */\nint x; // two\n", 2),
+    ("// don't\nint x; // won't\n", 2),
+    ("char c = '\\''; // one\n", 1),
+    ("char *s = \"// not a comment\"; /* one */\n", 1),
+    ("char *s = \"\\\"// not a comment\";\n", 0),
+])
+def test_c_count_comments(code, comments):
+    from style50.languages import C
+
+    assert C.count_comments(C.__new__(C), code) == comments
