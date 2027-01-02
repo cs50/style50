@@ -129,6 +129,9 @@ class Style50:
         lines = 0
         file_results = []
         for file in files:
+            # Forget any characters in the previous file's diff
+            self._warn_chars.clear()
+
             try:
                 results = self._check(file)
             except Error as e:
@@ -146,7 +149,7 @@ class Style50:
                     "comments": results.comment_ratio < results.COMMENT_MIN,
                     "diff": "\n".join(self.diff(results.original, results.styled)),
                     "warn_chars": sorted(self._warn_chars),
-                    "loc": lines
+                    "loc": results.lines
                 })
 
         try:
