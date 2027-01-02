@@ -23,13 +23,23 @@ class C(StyleCheck):
     # Match (1) /**/ comments, and (2) // comments.
     match_comments = re.compile(r"(\/\*.*?\*\/)|(\/\/[^\n]*)", re.DOTALL)
 
-    # Matches string literals.
-    match_literals = re.compile(r'"(?:\\.|[^"\\])*"', re.DOTALL)
+    # Matches string and character literals.
+    match_literals = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\\n])+\'', re.DOTALL)
 
     def count_comments(self, code):
-        # Remove all string literals.
-        stripped = self.match_literals.sub("", code)
-        return sum(1 for _ in self.match_comments.finditer(stripped))
+        # Scan from left to right, since quotes in comments don't start literals, nor do slashes in literals start comments.
+        comments = 0
+        position = 0
+        while True:
+            comment = self.match_comments.search(code, position)
+            if comment is None:
+                return comments
+            literal = self.match_literals.search(code, position)
+            if literal is not None and literal.start() < comment.start():
+                position = literal.end()
+            else:
+                comments += 1
+                position = comment.end()
 
     def style(self, code):
         clang_format_style = self._config.get("clang_format_style")
